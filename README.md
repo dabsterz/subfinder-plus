@@ -1,154 +1,151 @@
-<h1 align="center">
-  <img src="static/subfinder-logo.png" alt="subfinder" width="200px">
-  <br>
-</h1>
+# Subfinder-plus
 
-<h4 align="center">Fast passive subdomain enumeration tool.</h4>
+Subfinder-plus is a Subfinder-compatible binary for passive subdomain discovery.
 
+It keeps the upstream Subfinder command-line syntax and adds local source behavior intended to work better with no-key or free-tier discovery sources.
 
-<p align="center">
-<a href="https://goreportcard.com/report/github.com/projectdiscovery/subfinder/v2"><img src="https://goreportcard.com/badge/github.com/projectdiscovery/subfinder"></a>
-<a href="https://github.com/projectdiscovery/subfinder/issues"><img src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat"></a>
-<a href="https://github.com/projectdiscovery/subfinder/releases"><img src="https://img.shields.io/github/release/projectdiscovery/subfinder"></a>
-<a href="https://twitter.com/pdiscoveryio"><img src="https://img.shields.io/twitter/follow/pdiscoveryio.svg?logo=twitter"></a>
-<a href="https://discord.gg/projectdiscovery"><img src="https://img.shields.io/discord/695645237418131507.svg?logo=discord"></a>
-</p>
+## Quick Start
 
-<p align="center">
-  <a href="#features">Features</a> •
-  <a href="#installation">Install</a> •
-  <a href="#running-subfinder">Usage</a> •
-  <a href="#post-installation-instructions">API Setup</a> •
-  <a href="#subfinder-go-library">Library</a> •
-  <a href="https://discord.gg/projectdiscovery">Join Discord</a>
-</p>
-
----
-
-
-`subfinder` is a subdomain discovery tool that returns valid subdomains for websites, using passive online sources. It has a simple, modular architecture and is optimized for speed. `subfinder` is built for
-doing one thing only - passive subdomain enumeration, and it does that very well.
-
-We have made it to comply with all the used passive source licenses and usage restrictions. The passive model guarantees speed and stealthiness that can be leveraged by both penetration testers and bug bounty
-hunters alike.
-
-# Features
-
-<h1 align="left">
-  <img src="static/subfinder-run.png" alt="subfinder" width="700px"></a>
-  <br>
-</h1>
-
-- Fast and powerful resolution and wildcard elimination modules
-- **Curated** passive sources to maximize results
-- Multiple output formats supported (JSON, file, stdout)
-- Optimized for speed and **lightweight** on resources
-- **STDIN/OUT** support enables easy integration into workflows
-
-# Usage
+Show help:
 
 ```sh
-subfinder -h
+subfinder-plus -h
 ```
 
-This will display help for the tool. Here are all the switches it supports.
+Check the version:
+
+```sh
+subfinder-plus -version
+```
+
+Find subdomains for one domain:
+
+```sh
+subfinder-plus -d example.com
+```
+
+Emit JSONL output for scripts and wrappers:
+
+```sh
+subfinder-plus -d example.com -json -silent
+```
+
+Use a specific source list:
+
+```sh
+subfinder-plus -d example.com -json -silent -sources rapiddns,hackertarget,anubis,waybackarchive,hudsonrock
+```
+
+Use all available sources:
+
+```sh
+subfinder-plus -d example.com -json -silent -all
+```
+
+## Common Flags
+
+```text
+-d, -domain              Domain to enumerate
+-dL, -list               File containing domains to enumerate
+-sources, -s             Comma-separated source list
+-all                     Use all sources
+-json, -oJ               Write JSONL output
+-silent                  Print only results
+-o, -output              Write output to a file
+-ls, -list-sources       List available sources
+-timeout                 Per-source timeout in seconds
+-max-time                Maximum enumeration time in minutes
+-version                 Show version
+```
+
+The CLI is intended to remain compatible with upstream ProjectDiscovery Subfinder.
+
+## Output
+
+Plain output:
+
+```text
+www.example.com
+api.example.com
+mail.example.com
+```
+
+JSONL output with `-json`:
+
+```json
+{"host":"www.example.com","input":"example.com","source":"rapiddns"}
+{"host":"api.example.com","input":"example.com","source":"hackertarget"}
+```
+
+Each JSON line includes the discovered `host`, the original `input`, and the source that returned it.
+
+## Sources
+
+List available sources:
+
+```sh
+subfinder-plus -ls
+```
+
+Sources marked with `*` require an API key. Sources marked with `~` can work without a key but may return better results with one.
+
+Useful no-key/free-tier sources include:
+
+```text
+anubis
+hackertarget
+hudsonrock
+rapiddns
+waybackarchive
+```
+
+Source availability depends on third-party services. A source can return no results, rate-limit requests, or change behavior without a Subfinder-plus release.
+
+## API Keys
+
+Subfinder-plus uses the same provider config mechanisms as upstream Subfinder:
+
+```sh
+subfinder-plus -pc provider-config.yaml -d example.com -json -silent
+```
+
+Example `provider-config.yaml`:
 
 ```yaml
-Usage:
-  ./subfinder [flags]
-
-Flags:
-INPUT:
-  -d, -domain string[]  domains to find subdomains for
-  -dL, -list string     file containing list of domains for subdomain discovery
-
-SOURCE:
-  -s, -sources string[]           specific sources to use for discovery (-s crtsh,github). Use -ls to display all available sources.
-  -recursive                      use only sources that can handle subdomains recursively (e.g. subdomain.domain.tld vs domain.tld)
-  -all                            use all sources for enumeration (slow)
-  -es, -exclude-sources string[]  sources to exclude from enumeration (-es alienvault,zoomeyeapi)
-
-FILTER:
-  -m, -match string[]   subdomain or list of subdomain to match (file or comma separated)
-  -f, -filter string[]   subdomain or list of subdomain to filter (file or comma separated)
-
-RATE-LIMIT:
-  -rl, -rate-limit int  maximum number of http requests to send per second
-  -rls value            maximum number of http requests to send per second for providers in key=value format (-rls "hackertarget=10/s,shodan=15/s")
-  -t int                number of concurrent goroutines for resolving (-active only) (default 10)
-
-UPDATE:
-  -up, -update                 update subfinder to latest version
-  -duc, -disable-update-check  disable automatic subfinder update check
-
-OUTPUT:
-  -o, -output string       file to write output to
-  -oJ, -json               write output in JSONL(ines) format
-  -oD, -output-dir string  directory to write output (-dL only)
-  -cs, -collect-sources    include all sources in the output (-json only)
-  -oI, -ip                 include host IP in output (-active only)
-
-CONFIGURATION:
-  -config string                flag config file (default "$CONFIG/subfinder/config.yaml")
-  -pc, -provider-config string  provider config file (default "$CONFIG/subfinder/provider-config.yaml")
-  -r string[]                   comma separated list of resolvers to use
-  -rL, -rlist string            file containing list of resolvers to use
-  -nW, -active                  display active subdomains only
-  -proxy string                 http proxy to use with subfinder
-  -ei, -exclude-ip              exclude IPs from the list of domains
-
-DEBUG:
-  -silent             show only subdomains in output
-  -version            show version of subfinder
-  -v                  show verbose output
-  -nc, -no-color      disable color in output
-  -ls, -list-sources  list all available sources
-
-OPTIMIZATION:
-  -timeout int   seconds to wait before timing out (default 30)
-  -max-time int  minutes to wait for enumeration results (default 10)
+securitytrails:
+  - YOUR_SECURITYTRAILS_API_KEY
+urlscan:
+  - YOUR_URLSCAN_API_KEY
+certspotter:
+  - YOUR_CERTSPOTTER_API_KEY
 ```
 
-## Environment Variables
-
-Subfinder supports environment variables to specify custom paths for configuration files:
-
-- `SUBFINDER_CONFIG` - Path to config.yaml file (overrides default `$CONFIG/subfinder/config.yaml`)
-- `SUBFINDER_PROVIDER_CONFIG` - Path to provider-config.yaml file (overrides default `$CONFIG/subfinder/provider-config.yaml`)
-
-# Installation
-
-`subfinder` requires **go1.24** to install successfully. Run the following command to install the latest version:
+You can also set provider config with:
 
 ```sh
-go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+SUBFINDER_PROVIDER_CONFIG=/path/to/provider-config.yaml
 ```
 
-Learn about more ways to install subfinder here: https://docs.projectdiscovery.io/tools/subfinder/install.
+## Troubleshooting
 
-## Post Installation Instructions
+If no results are returned, run with verbose output:
 
-`subfinder` can be used right after the installation, however many sources required API keys to work. Learn more here: https://docs.projectdiscovery.io/tools/subfinder/install#post-install-configuration.
+```sh
+subfinder-plus -d example.com -sources rapiddns -v
+```
 
-## Running Subfinder
+If a source is rate-limited, try a smaller source list or wait before retrying:
 
-Learn about how to run Subfinder here: https://docs.projectdiscovery.io/tools/subfinder/running.
+```sh
+subfinder-plus -d example.com -json -silent -sources rapiddns,hackertarget
+```
 
-## Subfinder Go library
+If config file errors appear, create the Subfinder config directory for your platform or pass an explicit provider config path with `-pc`.
 
-Subfinder can also be used as library and a minimal examples of using subfinder SDK is available [here](examples/main.go)
+If JSON parsing fails in a wrapper, make sure `-json` is enabled and stderr is handled separately from stdout.
 
-</td>
-</tr>
-</table>
+## Attribution
 
-### Resources
+Subfinder-plus is based on [ProjectDiscovery Subfinder](https://github.com/projectdiscovery/subfinder). Keep the original license and disclaimer files with redistributed copies.
 
-- [Recon with Me !!!](https://dhiyaneshgeek.github.io/bug/bounty/2020/02/06/recon-with-me/)
-
-# License
-
-`subfinder` is made with 🖤 by the [projectdiscovery](https://projectdiscovery.io) team. Community contributions have made the project what it is. See
-the **[THANKS.md](https://github.com/projectdiscovery/subfinder/blob/main/THANKS.md)** file for more details.
-
-Read the usage disclaimer at [DISCLAIMER.md](https://github.com/projectdiscovery/subfinder/blob/main/DISCLAIMER.md) and [contact us](mailto:contact@projectdiscovery.io) for any API removal.
+See [LICENSE.md](LICENSE.md), [DISCLAIMER.md](DISCLAIMER.md), and [THANKS.md](THANKS.md).
